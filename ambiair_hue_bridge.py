@@ -473,8 +473,14 @@ def run(cfg, dry_run=False):
     mc, uc = open_receivers(host_ip)
     bright = float(cfg.get("brightness", 1.0))
     smooth = min(max(float(cfg.get("smoothing", 0.0)), 0.0), 0.95)
-    timeout = float(cfg.get("timeout", 3.0))
-    last_frame = last_ucast = 0.0
+    # Der Fernseher sendet bei ruhigen Bildern teils sekundenlang nichts.
+    # Erst nach `timeout` Sekunden Stille gilt er als aus; bis dahin wird die
+    # letzte Farbe wiederholt, damit die Hue Bridge den Stream offen hält
+    # (sie beendet ihn nach ca. 10 s ohne Daten).
+    timeout = float(cfg.get("timeout", 15.0))
+    keepalive = float(cfg.get("keepalive", 0.5))
+    last_frame = last_ucast = last_send = 0.0
+    last_out = None
     streaming = False
     smoothed = {}
     frames = 0
@@ -482,13 +488,24 @@ def run(cfg, dry_run=False):
 
     try:
         while True:
-            r, _, _ = select.select([mc, uc], [], [], 1.0)
+            r, _, _ = select.select([mc, uc], [], [], 0.2)
             now = time.time()
             if streaming and now - last_frame > timeout:
                 log.info("Keine Farben mehr seit %.0f s – pausiere", timeout)
                 if streamer:
                     streamer.stop()
                 streaming = False
+                last_out = None
+            elif (streaming and streamer and last_out is not None
+                  and not r and now - last_send >= keepalive):
+                try:
+                    streamer.send(last_out)
+                    last_send = now
+                except Exception as e:
+                    log.warning("Keepalive an Hue fehlgeschlagen (%s) – starte neu", e)
+                    streamer.stop()
+                    streaming = False
+                    last_out = None
             for s in r:
                 data, src = s.recvfrom(2048)
                 if s is uc:
@@ -531,10 +548,12 @@ def run(cfg, dry_run=False):
                     out[cid] = tuple(min(65535, int(v * bright)) for v in rgb)
                 try:
                     streamer.send(out)
+                    last_out, last_send = out, now
                 except Exception as e:
                     log.warning("Senden an Hue fehlgeschlagen (%s) – starte neu", e)
                     streamer.stop()
                     streaming = False
+                    last_out = None
     except KeyboardInterrupt:
         pass
     finally:

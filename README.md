@@ -129,7 +129,7 @@ See [`config.example.yaml`](config.example.yaml). The important options:
 | `name` | Name shown in the TV wizard (`tpv_` is prepended) |
 | `brightness` | 0.0 – 1.0 |
 | `smoothing` | 0 = off, 0.3 = light, 0.7 = strong (against flicker) |
-| `timeout` | Seconds without colors before the lights are released |
+| `timeout` | Seconds without colors before the lights are released (default 15 – the TV pauses for a few seconds on static scenes) |
 | `mapping` | Manual channel → position mapping, e.g. `1: [TopLeft, TopMiddle]` |
 
 Positions: `BottomLeft LeftDown LeftUp TopLeft TopMiddle TopRight RightUp RightDown BottomRight BottomMiddle`

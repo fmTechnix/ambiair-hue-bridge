@@ -23,8 +23,10 @@ brightness: 1.0
 # Glättung gegen Flackern: 0 = aus, 0.3 = leicht, 0.7 = stark
 smoothing: 0.2
 
-# Nach so vielen Sekunden ohne Farben gibt die Bridge die Lampen wieder frei
-timeout: 3
+# Nach so vielen Sekunden ohne Farben gilt der Fernseher als aus und die Lampen
+# werden freigegeben. Der TV macht bei ruhigen Bildern Sendepausen von einigen
+# Sekunden – deshalb nicht unter ca. 10 s gehen.
+timeout: 15
 
 # Optional: Zuordnung von Hue-Kanälen zu Ambilight-Positionen von Hand.
 # Ohne Eintrag wird automatisch die Lampenplatzierung aus der Hue-App genutzt.
